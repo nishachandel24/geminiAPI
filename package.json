@@ -1,0 +1,19 @@
+{
+  "name": "gemini-chat-app",
+  "version": "1.0.0",
+  "description": "A simple chat application using Google Gemini AI",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node index.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "dotenv": "^16.3.1",
+    "cors": "^2.8.5",
+    "@google/generative-ai": "^0.15.0"
+  },
+  "keywords": ["ai", "gemini", "chat", "nodejs"],
+  "author": "",
+  "license": "MIT"
+}

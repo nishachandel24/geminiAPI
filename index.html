@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ask Gemini</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center">
+    <div class="bg-white rounded-lg shadow-lg p-8 w-full max-w-2xl">
+        <h1 class="text-3xl font-bold text-center text-gray-800 mb-8">Ask Gemini</h1>
+        
+        <div class="space-y-6">
+            <div>
+                <textarea 
+                    id="questionInput" 
+                    placeholder="Type your question here..."
+                    class="w-full h-32 p-4 border-2 border-gray-300 rounded-lg focus:border-blue-500 focus:outline-none resize-none text-gray-700"
+                ></textarea>
+            </div>
+            
+            <div class="text-center">
+                <button 
+                    id="submitButton"
+                    class="bg-blue-500 hover:bg-blue-600 disabled:bg-gray-400 text-white font-semibold py-3 px-8 rounded-lg transition duration-200"
+                >
+                    Ask Gemini
+                </button>
+            </div>
+            
+            <div 
+                id="answerOutput"
+                class="bg-gray-50 border-2 border-gray-200 rounded-lg p-4 min-h-[100px] text-gray-700 whitespace-pre-wrap"
+            >
+                Your answer will appear here...
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM elements
+        const questionInput = document.getElementById('questionInput');
+        const submitButton = document.getElementById('submitButton');
+        const answerOutput = document.getElementById('answerOutput');
+        
+        // Backend URL - try multiple ports
+        const POSSIBLE_PORTS = [3001, 3002, 3003, 3004, 3005];
+        let BACKEND_URL = null;
+
+        // Function to find working backend port
+        async function findWorkingPort() {
+            for (const port of POSSIBLE_PORTS) {
+                try {
+                    const response = await fetch(`http://localhost:${port}/health`);
+                    if (response.ok) {
+                        BACKEND_URL = `http://localhost:${port}/ask`;
+                        console.log(`✅ Found backend on port ${port}`);
+                        return true;
+                    }
+                } catch (error) {
+                    continue;
+                }
+            }
+            return false;
+        }
+
+        // Event listener for submit button
+        submitButton.addEventListener('click', handleSubmit);
+        
+        // Allow Enter key to submit (optional enhancement)
+        questionInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && e.ctrlKey) {
+                handleSubmit();
+            }
+        });
+
+        async function handleSubmit() {
+            const question = questionInput.value.trim();
+            
+            if (!question) {
+                answerOutput.textContent = 'Please enter a question.';
+                return;
+            }
+
+            // Set loading state
+            answerOutput.textContent = 'Connecting to server...';
+            submitButton.disabled = true;
+            submitButton.textContent = 'Processing...';
+
+            try {
+                // Find working backend port if not already found
+                if (!BACKEND_URL) {
+                    const found = await findWorkingPort();
+                    if (!found) {
+                        throw new Error('Could not find running backend server');
+                    }
+                }
+
+                answerOutput.textContent = 'Thinking... Awaiting Gemini Response...';
+
+                const response = await fetch(BACKEND_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ question })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    answerOutput.textContent = data.answer;
+                } else {
+                    answerOutput.textContent = `Error: ${data.error || 'Unknown error occurred.'}`;
+                }
+
+            } catch (error) {
+                console.error('Fetch error:', error);
+                answerOutput.textContent = 'Error: Could not connect to the server or API.';
+            } finally {
+                // Reset button state
+                submitButton.disabled = false;
+                submitButton.textContent = 'Ask Gemini';
+            }
+        }
+    </script>
+</body>
+</html>
